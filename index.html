@@ -1,0 +1,587 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>颜色窃贼 - Color Thief</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #0f0f14;
+  color: #e0e0e0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.container {
+  max-width: 720px;
+  width: 100%;
+}
+
+/* ---- Header ---- */
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #a78bfa, #f472b6, #fb923c);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.header p {
+  color: #888;
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+}
+
+/* ---- Drop Zone ---- */
+.drop-zone {
+  border: 2px dashed #3a3a50;
+  border-radius: 16px;
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s;
+  background: #1a1a24;
+  position: relative;
+}
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: #a78bfa;
+  background: #1e1e2e;
+}
+.drop-zone-icon {
+  font-size: 3rem;
+  margin-bottom: 0.75rem;
+}
+.drop-zone-text {
+  color: #888;
+  font-size: 0.95rem;
+}
+.drop-zone-hint {
+  color: #555;
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+#fileInput { display: none; }
+
+/* ---- Preview ---- */
+.preview-section {
+  margin-top: 1.5rem;
+  display: none;
+}
+.preview-section.visible { display: block; }
+
+.preview-card {
+  background: #1a1a24;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #2a2a3a;
+}
+
+.preview-image-wrap {
+  width: 100%;
+  max-height: 360px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #111118;
+  overflow: hidden;
+}
+.preview-image-wrap img {
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+/* ---- Palette ---- */
+.palette {
+  padding: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+  position: relative;
+}
+.swatch:hover {
+  transform: scale(1.15);
+  border-color: #fff;
+}
+.swatch .tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2a2a3a;
+  color: #ddd;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.swatch:hover .tooltip { opacity: 1; }
+
+/* ---- CSS Output ---- */
+.css-section {
+  margin-top: 1.5rem;
+  display: none;
+}
+.css-section.visible { display: block; }
+
+.css-card {
+  background: #1a1a24;
+  border-radius: 16px;
+  border: 1px solid #2a2a3a;
+  overflow: hidden;
+}
+
+.css-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #2a2a3a;
+}
+.css-header h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+.tab-btn {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #3a3a50;
+  background: transparent;
+  color: #888;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.15s;
+}
+.tab-btn.active {
+  background: #a78bfa;
+  color: #0f0f14;
+  border-color: #a78bfa;
+}
+
+.copy-btn {
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #3a3a50;
+  background: transparent;
+  color: #a78bfa;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.15s;
+}
+.copy-btn:hover {
+  background: #a78bfa;
+  color: #0f0f14;
+  border-color: #a78bfa;
+}
+.copy-btn.copied {
+  background: #34d399;
+  color: #0f0f14;
+  border-color: #34d399;
+}
+
+.css-code {
+  padding: 1rem 1.25rem;
+  font-family: "Cascadia Code", "Fira Code", "JetBrains Mono", monospace;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-x: auto;
+  background: #111118;
+  color: #c4c4d0;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.css-code .token-var   { color: #a78bfa; }
+.css-code .token-hex   { color: #f472b6; }
+.css-code .token-props { color: #6ee7b7; }
+.css-code .token-brace { color: #888; }
+
+/* ---- Responsive ---- */
+@media (max-width: 500px) {
+  .swatch { width: 44px; height: 44px; border-radius: 10px; }
+  .css-header { flex-wrap: wrap; gap: 0.5rem; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="header">
+    <h1> 颜色窃贼</h1>
+    <p>拖入一张图片，偷走它的配色方案</p>
+  </header>
+
+  <div class="drop-zone" id="dropZone">
+    <div class="drop-zone-icon"> </div>
+    <div class="drop-zone-text">拖拽图片到此处，或点击选择</div>
+    <div class="drop-zone-hint">支持 JPG / PNG / WebP / GIF</div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <section class="preview-section" id="previewSection">
+    <div class="preview-card">
+      <div class="preview-image-wrap">
+        <img id="previewImg" alt="Preview">
+      </div>
+      <div class="palette" id="palette"></div>
+    </div>
+  </section>
+
+  <section class="css-section" id="cssSection">
+    <div class="css-card">
+      <div class="css-header">
+        <h3>CSS 主题变量</h3>
+        <div class="tabs">
+          <button class="tab-btn active" data-theme="light">亮色</button>
+          <button class="tab-btn" data-theme="dark">暗色</button>
+        </div>
+        <button class="copy-btn" id="copyBtn"> 复制</button>
+      </div>
+      <pre class="css-code" id="cssCode"></pre>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ============================================================
+//  Color Thief — 拖拽上传 + Canvas + K-means 聚类 + CSS 主题
+// ============================================================
+
+// ---- DOM refs ----
+const dropZone     = document.getElementById("dropZone");
+const fileInput    = document.getElementById("fileInput");
+const previewSec   = document.getElementById("previewSection");
+const previewImg   = document.getElementById("previewImg");
+const paletteEl    = document.getElementById("palette");
+const cssSection   = document.getElementById("cssSection");
+const cssCodeEl    = document.getElementById("cssCode");
+const copyBtn      = document.getElementById("copyBtn");
+
+let currentColors  = [];  // [{r,g,b,hex,hsl}, ...]
+let currentTheme   = "light";
+
+// ---- 1. Drag & Drop + File Input ----
+dropZone.addEventListener("click", () => fileInput.click());
+
+dropZone.addEventListener("dragover", e => {
+  e.preventDefault();
+  dropZone.classList.add("drag-over");
+});
+dropZone.addEventListener("dragleave", () => {
+  dropZone.classList.remove("drag-over");
+});
+dropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropZone.classList.remove("drag-over");
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith("image/")) loadImage(file);
+});
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  if (file) loadImage(file);
+});
+
+// ---- 2. Load image onto Canvas & extract pixels ----
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      // Resize large images for performance (keep aspect ratio)
+      const MAX = 400;
+      let { width, height } = img;
+      if (width > MAX || height > MAX) {
+        const ratio = Math.min(MAX / width, MAX / height);
+        width  = Math.round(width  * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width  = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const imageData = ctx.getImageData(0, 0, width, height);
+      const pixels = [];
+      for (let i = 0; i < imageData.data.length; i += 4) {
+        pixels.push({
+          r: imageData.data[i],
+          g: imageData.data[i + 1],
+          b: imageData.data[i + 2],
+        });
+      }
+
+      // Show preview
+      previewImg.src = e.target.result;
+      previewSec.classList.add("visible");
+
+      // Run K-means
+      const k = 6;
+      const centroids = kMeans(pixels, k, 12, 32);
+
+      // Store & render
+      currentColors = centroids.map(c => ({
+        r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b),
+        hex: rgbToHex(Math.round(c.r), Math.round(c.g), Math.round(c.b)),
+        hsl: rgbToHsl(Math.round(c.r), Math.round(c.g), Math.round(c.b)),
+      }));
+
+      renderPalette();
+      renderCSS();
+      cssSection.classList.add("visible");
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---- 3. K-means clustering ----
+function kMeans(pixels, k, maxIter, sampleStep) {
+  // Sample pixels to speed up (sampleStep: every Nth pixel)
+  const sampled = [];
+  for (let i = 0; i < pixels.length; i += sampleStep) {
+    sampled.push(pixels[i]);
+  }
+  if (sampled.length < k) return sampled.map(p => ({ r: p.r, g: p.g, b: p.b }));
+
+  // K-means++ initialization
+  const centroids = [];
+  // Step 1: pick first centroid randomly
+  centroids.push({ ...sampled[Math.floor(Math.random() * sampled.length)] });
+
+  // Step 2+: pick remaining centroids weighted by distance^2
+  for (let ci = 1; ci < k; ci++) {
+    const distances = sampled.map(p => {
+      let minDist = Infinity;
+      for (const c of centroids) {
+        const d = colorDistSq(p, c);
+        if (d < minDist) minDist = d;
+      }
+      return minDist;
+    });
+    const sum = distances.reduce((a, b) => a + b, 0);
+    let r = Math.random() * sum;
+    for (let i = 0; i < sampled.length; i++) {
+      r -= distances[i];
+      if (r <= 0) {
+        centroids.push({ ...sampled[i] });
+        break;
+      }
+    }
+    if (centroids.length <= ci) centroids.push({ ...sampled[sampled.length - 1] });
+  }
+
+  // Iterative refinement
+  const assignments = new Array(sampled.length).fill(0);
+  for (let iter = 0; iter < maxIter; iter++) {
+    let changed = false;
+
+    // Assign each pixel to nearest centroid
+    for (let i = 0; i < sampled.length; i++) {
+      let best = 0;
+      let bestDist = Infinity;
+      for (let j = 0; j < k; j++) {
+        const d = colorDistSq(sampled[i], centroids[j]);
+        if (d < bestDist) { bestDist = d; best = j; }
+      }
+      if (assignments[i] !== best) { assignments[i] = best; changed = true; }
+    }
+
+    if (!changed) break;
+
+    // Recompute centroids
+    const counts  = new Array(k).fill(0);
+    const sums    = new Array(k).fill(null).map(() => ({ r: 0, g: 0, b: 0 }));
+    for (let i = 0; i < sampled.length; i++) {
+      const a = assignments[i];
+      counts[a]++;
+      sums[a].r += sampled[i].r;
+      sums[a].g += sampled[i].g;
+      sums[a].b += sampled[i].b;
+    }
+    for (let j = 0; j < k; j++) {
+      if (counts[j] > 0) {
+        centroids[j].r = sums[j].r / counts[j];
+        centroids[j].g = sums[j].g / counts[j];
+        centroids[j].b = sums[j].b / counts[j];
+      }
+    }
+  }
+
+  // Sort by HSL lightness (dark → light) for natural palette order
+  centroids.sort((a, b) => {
+    const la = rgbToHsl(a.r, a.g, a.b)[2];
+    const lb = rgbToHsl(b.r, b.g, b.b)[2];
+    return la - lb;
+  });
+
+  return centroids;
+}
+
+function colorDistSq(a, b) {
+  const dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
+  return dr * dr + dg * dg + db * db;
+}
+
+// ---- 4. Color utilities ----
+function rgbToHex(r, g, b) {
+  return "#" + [r, g, b].map(x => Math.max(0, Math.min(255, x))
+    .toString(16).padStart(2, "0")).join("");
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+      case g: h = ((b - r) / d + 2) / 6; break;
+      case b: h = ((r - g) / d + 4) / 6; break;
+    }
+  }
+  return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+}
+
+// ---- 5. Render Palette ----
+function renderPalette() {
+  paletteEl.innerHTML = currentColors.map(c => `
+    <div class="swatch" style="background:${c.hex}" data-hex="${c.hex}">
+      <span class="tooltip">${c.hex.toUpperCase()}</span>
+    </div>
+  `).join("");
+
+  // Click to copy single color
+  paletteEl.querySelectorAll(".swatch").forEach(el => {
+    el.addEventListener("click", () => {
+      const hex = el.dataset.hex;
+      navigator.clipboard.writeText(hex).then(() => {
+        el.style.borderColor = "#34d399";
+        setTimeout(() => { el.style.borderColor = "transparent"; }, 600);
+      });
+    });
+  });
+}
+
+// ---- 6. CSS Theme Generation ----
+function generateCSS(theme) {
+  const colors = [...currentColors];
+
+  if (theme === "dark") {
+    // For dark theme: reverse order (lightest → darkest), use as background/surface colors
+    colors.reverse();
+  }
+
+  const cssVar = (i, fallback) => {
+    if (i < colors.length) return `var(--color-${i + 1})`;
+    return fallback;
+  };
+
+  let css = ":root {\n";
+
+  // Color variables
+  for (let i = 0; i < colors.length; i++) {
+    css += `  --color-${i + 1}: ${colors[i].hex};`;
+    css += `  /* HSL: ${colors[i].hsl[0]}° ${colors[i].hsl[1]}% ${colors[i].hsl[2]}% */\n`;
+  }
+
+  // Semantic aliases (smart assign based on theme)
+  css += "\n  /* Semantic aliases */\n";
+  if (theme === "light") {
+    css += `  --bg-primary:   ${colors[0].hex};\n`;   // darkest → background
+    css += `  --bg-secondary: ${cssVar(1, colors[1]?.hex || "#f0f0f0")};\n`;
+    css += `  --text-primary: ${colors[0].hex};\n`;
+    css += `  --text-muted:   ${cssVar(3, "#888")};\n`;
+    css += `  --accent:       ${colors[colors.length - 1].hex};\n`;  // brightest → accent
+    css += `  --border:       ${cssVar(2, "#ddd")};\n`;
+  } else {
+    css += `  --bg-primary:   ${colors[0].hex};\n`;   // darkest
+    css += `  --bg-secondary: ${cssVar(1, colors[1]?.hex || "#1a1a2e")};\n`;
+    css += `  --text-primary: ${colors[colors.length - 1].hex};\n`;  // lightest → text
+    css += `  --text-muted:   ${cssVar(1, "#999")};\n`;
+    css += `  --accent:       ${cssVar(2, "#7c3aed")};\n`;
+    css += `  --border:       ${cssVar(3, "#333")};\n`;
+  }
+
+  css += "\n  /* Example usage */\n";
+  css += "  /* body { background: var(--bg-primary); color: var(--text-primary); } */\n";
+  css += "  /* .button { background: var(--accent); border: 1px solid var(--border); } */\n";
+  css += "}";
+
+  return css;
+}
+
+function renderCSS() {
+  const css = generateCSS(currentTheme);
+  cssCodeEl.innerHTML = syntaxHighlight(css);
+}
+
+function syntaxHighlight(css) {
+  return css
+    .replace(/(--[\w-]+)/g, '<span class="token-var">$1</span>')
+    .replace(/(#[0-9a-fA-F]{3,8})/g, '<span class="token-hex">$1</span>')
+    .replace(/(\{|\})/g, '<span class="token-brace">$1</span>')
+    .replace(/(\/\*.*?\*\/)/g, '<span class="token-props">$1</span>');
+}
+
+// ---- 7. Tab switching ----
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTheme = btn.dataset.theme;
+    renderCSS();
+  });
+});
+
+// ---- 8. Copy button ----
+copyBtn.addEventListener("click", () => {
+  const plainCSS = generateCSS(currentTheme);
+  navigator.clipboard.writeText(plainCSS).then(() => {
+    copyBtn.textContent = " 已复制!";
+    copyBtn.classList.add("copied");
+    setTimeout(() => {
+      copyBtn.innerHTML = " 复制";
+      copyBtn.classList.remove("copied");
+    }, 1500);
+  });
+});
+</script>
+</body>
+</html>
